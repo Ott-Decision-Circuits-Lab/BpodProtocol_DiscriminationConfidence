@@ -14,6 +14,12 @@ trigger_matrix(9, 1:3) = [3 4 8];  % Ninth trigger profile: play clicks and blue
 trigger_matrix(10, [1 2 4]) = [3 4 9];  % Tenth trigger profile: play clicks and red laser waveforms
 trigger_matrix(11, 3:4) = 10;  % Eleventh trigger profile: stop waveform to stop laser upon state change
 trigger_matrix(12, 1:4) = [1 1 10 10];  % Twelfth trigger profile: play early withdrawal white noise and stop laser
+trigger_matrix(13, 1:3) = [1 1 8];  % Thirteenth trigger profile: play early withdrawal white noise and (re)start blue laser waveform (tonic)
+trigger_matrix(14, [1 2 4]) = [1 1 9];  % Fourteenth trigger profile: play early withdrawal white noise and (re)start red laser waveform (tonic)
+trigger_matrix(15, 1:3) = [2 2 8];  % Fifteenth trigger profile: play incorrect choice sound and (re)start blue laser waveform (tonic)
+trigger_matrix(16, [1 2 4]) = [2 2 9];  % Sixteenth trigger profile: play incorrect choice sound and (re)start red laser waveform (tonic)
+trigger_matrix(17, 1:3) = [5 5 8];  % Seventeenth trigger profile: play skipped feedback beep and (re)start blue laser waveform (tonic)
+trigger_matrix(18, [1 2 4]) = [5 5 9];  % Eighteenth trigger profile: play skipped feedback beep and (re)start red laser waveform (tonic)
 
 Player.TriggerProfiles = trigger_matrix;
 

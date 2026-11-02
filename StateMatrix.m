@@ -61,6 +61,9 @@ if BpodSystem.EmulatorMode
     SideInSound = {};
     IncorrectChoiceSound = {};
     SkipFeedbackSound = {};
+    EarlyWithdrawalSoundAndLaser = {};
+    IncorrectChoiceSoundAndLaser = {};
+    SkipFeedbackSoundAndLaser = {};
 else
     StimDeliverySound = {'WavePlayer1',['P' 3]};
     SideInSound = {'WavePlayer1',['P' 63]};
@@ -70,13 +73,20 @@ else
     if strcmpi(TaskParameters.GUIMeta.LaserColor.String{TaskParameters.GUI.LaserColor}, 'blue')
         ClicksAndLaserStimulation = {'WavePlayer1', ['P' 8]}; %play the 9th profile
         LaserStimulation = {'WavePlayer1', ['P' 6]}; %play the 7th profile
+        EarlyWithdrawalSoundAndLaser = {'WavePlayer1', ['P' 12]}; %play the 13th profile
+        IncorrectChoiceSoundAndLaser = {'WavePlayer1', ['P' 14]}; %play the 15th profile
+        SkipFeedbackSoundAndLaser = {'WavePlayer1', ['P' 16]}; %play the 17th profile
     elseif strcmpi(TaskParameters.GUIMeta.LaserColor.String{TaskParameters.GUI.LaserColor}, 'red')
         ClicksAndLaserStimulation = {'WavePlayer1', ['P' 9]}; %play the 10th profile
         LaserStimulation = {'WavePlayer1', ['P' 7]}; %play the 8th profile
+        EarlyWithdrawalSoundAndLaser = {'WavePlayer1', ['P' 13]}; %play the 14th profile
+        IncorrectChoiceSoundAndLaser = {'WavePlayer1', ['P' 15]}; %play the 16th profile
+        SkipFeedbackSoundAndLaser = {'WavePlayer1', ['P' 17]}; %play the 18th profile
     end
     StopLaserWaveform = {'WavePlayer1', ['P' 10]};  %play the 11th profile
     EarlyWithdrawalSoundAndStopLaser = {'WavePlayer1', ['P' 11]}; %play the 12th profile
 end
+
 
 %Wire1 settings
 %no video default
@@ -197,6 +207,11 @@ if BpodSystem.Data.Custom.TrialData.AuditoryTrial(iTrial)
                 'Timer',0,...
                 'StateChangeConditions',{'Tup','timeOut_EarlyWithdrawal'},...
                 'OutputActions', EarlyWithdrawalSoundAndStopLaser);
+        elseif TaskParameters.GUI.TonicProtocol && BpodSystem.Data.Custom.TrialData.TonicLaserTrial(iTrial)
+            sma = AddState(sma, 'Name', 'early_withdrawal',...
+                'Timer',0,...
+                'StateChangeConditions',{'Tup','timeOut_EarlyWithdrawal'},...
+                'OutputActions', EarlyWithdrawalSoundAndLaser);
         else 
             sma = AddState(sma, 'Name', 'early_withdrawal',...
                 'Timer',0,...
@@ -427,7 +442,7 @@ if BpodSystem.Data.Custom.TrialData.PhasicLaserTrial(iTrial) && TaskParameters.G
         sma = AddState(sma, 'Name', 'timeOut_IncorrectChoice',...
             'Timer',TaskParameters.GUI.TimeOutIncorrectChoice,...
             'StateChangeConditions',{'Tup','ITI'},...
-            'OutputActions', IncorrectChoiceSound, StopLaserWaveform); %'SoftCode',11,'BNCState',BNC2OutFB});
+            'OutputActions', [IncorrectChoiceSound, StopLaserWaveform]); %'SoftCode',11,'BNCState',BNC2OutFB});
     elseif  TaskParameters.GUI.IncorrectChoiceFeedbackType == 3 % IncorrectChoiceFeedbackType == PortLED
         sma = AddState(sma, 'Name', 'timeOut_IncorrectChoice',...
             'Timer',0.1,...
@@ -451,10 +466,16 @@ if BpodSystem.Data.Custom.TrialData.PhasicLaserTrial(iTrial) && TaskParameters.G
 
 else    % no laser TI stim protocol
     if  TaskParameters.GUI.IncorrectChoiceFeedbackType == 2 % IncorrectChoiceFeedbackType == Tone
+        if TaskParameters.GUI.TonicProtocol && BpodSystem.Data.Custom.TrialData.TonicLaserTrial(iTrial)
+            IncorrectChoiceOutput = IncorrectChoiceSoundAndLaser; % sound overwrites tonic laser output -> restart laser with it
+        else
+            IncorrectChoiceOutput = IncorrectChoiceSound;
+        end
         sma = AddState(sma, 'Name', 'timeOut_IncorrectChoice',...
             'Timer',TaskParameters.GUI.TimeOutIncorrectChoice,...
             'StateChangeConditions',{'Tup','ITI'},...
-            'OutputActions', IncorrectChoiceSound); %'SoftCode',11,'BNCState',BNC2OutFB});
+            'OutputActions', IncorrectChoiceOutput); %'SoftCode',11,'BNCState',BNC2OutFB});
+
     elseif  TaskParameters.GUI.IncorrectChoiceFeedbackType == 3 % IncorrectChoiceFeedbackType == PortLED
         sma = AddState(sma, 'Name', 'timeOut_IncorrectChoice',...
             'Timer',0.1,...
@@ -478,10 +499,16 @@ else    % no laser TI stim protocol
 end
 
 if  TaskParameters.GUI.SkippedFeedbackFeedbackType == 2 % SkippedFeedbackFeedbackType == Tone
+    if TaskParameters.GUI.TonicProtocol && BpodSystem.Data.Custom.TrialData.TonicLaserTrial(iTrial)
+        SkipFeedbackOutput = SkipFeedbackSoundAndLaser; % sound overwrites tonic laser output -> restart laser with it
+    else
+        SkipFeedbackOutput = SkipFeedbackSound;
+    end
     sma = AddState(sma, 'Name', 'timeOut_SkippedFeedback',...
         'Timer',TaskParameters.GUI.TimeOutSkippedFeedback,...
         'StateChangeConditions',{'Tup','ITI'},...
-        'OutputActions', SkipFeedbackSound); %'SoftCode',12,'BNCState',BNC2OutFB});
+        'OutputActions', SkipFeedbackOutput); %'SoftCode',12,'BNCState',BNC2OutFB});
+    
 elseif  TaskParameters.GUI.SkippedFeedbackFeedbackType == 3 % SkippedFeedbackFeedbackType == PortLED
     sma = AddState(sma, 'Name', 'timeOut_SkippedFeedback',...
         'Timer',0.1,...

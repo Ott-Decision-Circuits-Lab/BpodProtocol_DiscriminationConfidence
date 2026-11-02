@@ -21,11 +21,16 @@ if strcmpi(TaskParameters.GUIMeta.LaserStimProtocol.String{TaskParameters.GUI.La
     Period = 1/StimulationFreq; % Period = 1/50Hz = 0.02s
     t = 0:1/SamplingRate:TrainDuration; %  t = 0:0.0001:1s
     numPulses = floor(TrainDuration/Period);
-    delays = (0:numPulses-1)*Period; % I guess this tries to get the off-set time of a pulse
 
-    % Generate pulse train
-    pulse = @(t) rectpuls(t-PulseDuration/2, PulseDuration); % Centered rectangular pulse <- shape of one pulse
-    LaserWaveform = Amplitude * pulstran(t', [delays' ones(numPulses,1)], pulse); % unnecessary input for function
+    % Generate pulse train by setting the samples of each pulse directly
+    % (pulstran evaluates every pulse over the whole time vector -> very slow for long trains)
+    PulseOnsets = round((0:numPulses-1) * Period * SamplingRate) + 1; % sample index of each pulse onset
+    PulseSamples = round(PulseDuration * SamplingRate); % number of samples per pulse
+    LaserWaveform = zeros(numel(t), 1);
+    for iPulse = 1:numPulses
+        PulseEnd = min(PulseOnsets(iPulse) + PulseSamples - 1, numel(t));
+        LaserWaveform(PulseOnsets(iPulse):PulseEnd) = Amplitude;
+    end
 
 elseif strcmpi(TaskParameters.GUIMeta.LaserStimProtocol.String{TaskParameters.GUI.LaserStimProtocol}, 'Doya') 
     t = 0:1/SamplingRate:TrainDuration;

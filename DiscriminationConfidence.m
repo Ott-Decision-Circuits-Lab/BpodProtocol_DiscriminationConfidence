@@ -51,7 +51,7 @@ while RunSession
     else
         LoadTrialDependentWaveform(Player, iTrial, SoundLevel, ClickLength); % Load white noise, stimuli trains, and error sound to wave player if not EmulatorMode
         if TaskParameters.GUI.LaserTrials 
-            LoadTrialDependentLaserWaveform(Player)   % load laser waveform for each trial
+            LoadTrialDependentLaserWaveform(Player, iTrial)   % load laser waveform for each trial
         end
         InitiatePsychtoolbox(iTrial);
     end
