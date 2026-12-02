@@ -200,7 +200,7 @@ if isempty(fieldnames(TaskParameters))
     TaskParameters.GUI.LaserAmp = 2.5;
     TaskParameters.GUI.LaserStimFreq = 25;  %in Hz
     TaskParameters.GUI.LaserPulseDuration_ms = 10;
-    TaskParameters.GUI.LaserTrainDuration_ms = 8000;
+    TaskParameters.GUI.LaserTrainDuration_ms = 15000;
     TaskParameters.GUI.LaserRampDuration_ms = 0;
     TaskParameters.GUI.LaserTrainSpecifiedPhase = false; TaskParameters.GUIMeta.LaserTrainSpecifiedPhase.Style='checkbox';
     TaskParameters.GUI.LaserTrainStart_s = 0;

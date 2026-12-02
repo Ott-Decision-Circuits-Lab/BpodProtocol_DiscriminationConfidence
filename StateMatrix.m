@@ -64,6 +64,10 @@ if BpodSystem.EmulatorMode
     EarlyWithdrawalSoundAndLaser = {};
     IncorrectChoiceSoundAndLaser = {};
     SkipFeedbackSoundAndLaser = {};
+    ClicksAndLaserStimulation = {};
+    LaserStimulation = {};
+    StopLaserWaveform = {};
+    EarlyWithdrawalSoundAndStopLaser = {};
 else
     StimDeliverySound = {'WavePlayer1',['P' 3]};
     SideInSound = {'WavePlayer1',['P' 63]};
@@ -152,6 +156,42 @@ if  BpodSystem.Data.Custom.TrialData.LaserTrial(max([1,iTrial-1]))%last trial wa
 end
 %}
 
+% AI-assisted (Claude Opus 5.5, 2026-12-02): laser epochs before the stimulus
+% GUI checkbox -> states with laser on (phasic laser trials only):
+%   LaserITI     -> 'preITI' state ONLY (not the 'ITI' state at the end of the trial!).
+%                   Laser in the pre-iti of trial n belongs to laser trial n.
+%                   Use a long PreITI (e.g. 1 s) and short ITI (e.g. 0.1 s) for an ITI stimulation.
+%   LaserPreStim -> 'wait_Cin' + 'stay_Cin' (from end of preITI until stimulus onset)
+%   LaserStim    -> 'stimulus_delivery_min' onwards until choice/early withdrawal/missed choice
+% LaserITI + LaserPreStim form one continuous train (started in preITI, not restarted).
+% Any WavePlayer trigger overwrites running streams, so the stimulus sound always
+% ends the pre-stim train; with LaserStim it is restarted via ClicksAndLaserStimulation.
+% Restarting can shorten one inter-pulse interval at stimulus onset (accepted).
+IsPhasicLaserTrial = BpodSystem.Data.Custom.TrialData.PhasicLaserTrial(iTrial);
+LaserITIOn = IsPhasicLaserTrial && TaskParameters.GUI.LaserITI;
+LaserPreStimOn = IsPhasicLaserTrial && TaskParameters.GUI.LaserPreStim;
+
+WaitCinLEDs = {strcat('PWM',num2str(CenterPort)),PortLEDs};
+if LaserPreStimOn && ~LaserITIOn
+    WaitCinOutput = [WaitCinLEDs, LaserStimulation];   % start pre-stim train
+elseif ~LaserPreStimOn && LaserITIOn
+    WaitCinOutput = [WaitCinLEDs, StopLaserWaveform];  % end of pre-iti train
+else
+    WaitCinOutput = WaitCinLEDs;                       % no laser, or train keeps running
+end
+
+if LaserITIOn
+    PreITIOutput = LaserStimulation;
+else
+    PreITIOutput = {};
+end
+
+if LaserPreStimOn
+    PreStimAbortOutput = StopLaserWaveform;  % broke fixation / no center poke
+else
+    PreStimAbortOutput = {};
+end
+
 %% Build state matrix
 sma = NewStateMatrix();
 sma = SetGlobalTimer(sma,1,FeedbackDelayCorrect);
@@ -163,15 +203,20 @@ sma = AddState(sma, 'Name', 'PreITI_start',...
 sma = AddState(sma, 'Name', 'preITI',...
     'Timer', TaskParameters.GUI.PreITI,...
     'StateChangeConditions', {'Tup','wait_Cin'},...
-    'OutputActions', {});
+    'OutputActions', PreITIOutput);
 sma = AddState(sma, 'Name', 'wait_Cin',...
     'Timer', TaskParameters.GUI.CenterWaitMax,...
-    'StateChangeConditions', {CenterPortIn, 'stay_Cin','Tup','ITI'},...
-    'OutputActions', {strcat('PWM',num2str(CenterPort)),PortLEDs}); %,'SoftCode',1,'BNCState',BNC2OutWaitC});
+    'StateChangeConditions', {CenterPortIn, 'stay_Cin','Tup','wait_Cin_timeout'},...
+    'OutputActions', WaitCinOutput); %,'SoftCode',1,'BNCState',BNC2OutWaitC});
+% AI-assisted (Claude Opus 5.5, 2026-12-02): extra state so the pre-stim laser can be stopped on center-wait timeout
+sma = AddState(sma, 'Name', 'wait_Cin_timeout',...
+    'Timer', 0,...
+    'StateChangeConditions', {'Tup','ITI'},...
+    'OutputActions', PreStimAbortOutput);
 sma = AddState(sma, 'Name', 'broke_fixation',...
     'Timer',0,...
     'StateChangeConditions',{'Tup','timeOut_BrokeFixation'},...
-    'OutputActions',{});
+    'OutputActions', PreStimAbortOutput);
 % sma = AddState(sma, 'Name', 'pre_odor_delivery',...
 %     'Timer', 0.1,... % Time for odor to reach nostrils (Junya filtered these trials out offline)
 %     'StateChangeConditions', {CenterPortOut,'ITI','Tup','odor_delivery'},...
@@ -538,7 +583,7 @@ else
 end 
 
 sma = AddState(sma, 'Name', 'ITI',...
-    'Timer',max(TaskParameters.GUI.ITI,0.5),...
+    'Timer',TaskParameters.GUI.ITI,...
     'StateChangeConditions',{'Tup','exit'},...
     'OutputActions',{}); %'SoftCode',9,'BNCState',BNC2OutITI}); % Sets flow rates for next trial
 % sma = AddState(sma, 'Name', 'state_name',...
